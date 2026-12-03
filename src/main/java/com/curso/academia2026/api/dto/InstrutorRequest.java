@@ -1,0 +1,15 @@
+package com.curso.academia2026.api.dto;
+
+import com.curso.academia2026.domain.FuncaoInstrutor;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import java.time.LocalDate;
+
+public record InstrutorRequest(
+        @NotNull @Schema(example = "2") Long pessoaId,
+        @NotBlank @Size(max = 30) @Schema(example = "VEN-001") String matricula,
+        @NotNull @Schema(example = "VENDEDOR") FuncaoInstrutor funcao,
+        @NotNull @Schema(example = "2026-09-29") LocalDate dataAdmissao) { }

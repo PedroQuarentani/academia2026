@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: academia-postgres
+    environment:
+      POSTGRES_USER: academia_app
+      POSTGRES_PASSWORD: ${DB_DEV_PASSWORD:-academia_local}
+      POSTGRES_DB: academia_dev
+    ports:
+      - "5434:5432"
+    volumes:
+      - academia-pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U academia_app -d academia_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  academia-pgdata:

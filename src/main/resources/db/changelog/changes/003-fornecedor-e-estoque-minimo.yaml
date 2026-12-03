@@ -1,0 +1,160 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-01-create-fornecedor
+      author: curso-spring-2026
+      comment: Cria a entidade fornecedor identificada por CNPJ.
+      changes:
+        - createTable:
+            tableName: fornecedor
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_fornecedor
+                    nullable: false
+              - column:
+                  name: razao_social
+                  type: VARCHAR(150)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: cnpj
+                  type: VARCHAR(14)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropTable:
+            tableName: fornecedor
+
+  - changeSet:
+      id: 003-02-unique-cnpj-fornecedor
+      author: curso-spring-2026
+      changes:
+        - addUniqueConstraint:
+            tableName: fornecedor
+            columnNames: cnpj
+            constraintName: uk_fornecedor_cnpj
+      rollback:
+        - dropUniqueConstraint:
+            tableName: fornecedor
+            constraintName: uk_fornecedor_cnpj
+
+  - changeSet:
+      id: 003-03-check-status-fornecedor
+      author: curso-spring-2026
+      changes:
+        - sql:
+            sql: >
+              ALTER TABLE fornecedor
+              ADD CONSTRAINT ck_fornecedor_status
+              CHECK (status IN ('ATIVO', 'INATIVO'))
+      rollback:
+        - sql:
+            sql: >
+              ALTER TABLE fornecedor
+              DROP CONSTRAINT ck_fornecedor_status
+
+  - changeSet:
+      id: 003-04-add-estoque-minimo-plano
+      author: curso-spring-2026
+      comment: Adiciona primeiro como nullable para preservar as linhas existentes.
+      changes:
+        - addColumn:
+            tableName: plano
+            columns:
+              - column:
+                  name: duracao_minima
+                  type: NUMERIC(18,3)
+      rollback:
+        - dropColumn:
+            tableName: plano
+            columnName: duracao_minima
+
+  - changeSet:
+      id: 003-05-fill-estoque-minimo-plano
+      author: curso-spring-2026
+      comment: Preenche as linhas antigas antes de tornar a coluna obrigatória.
+      changes:
+        - update:
+            tableName: plano
+            columns:
+              - column:
+                  name: duracao_minima
+                  valueNumeric: 0
+            where: duracao_minima IS NULL
+      rollback:
+        - update:
+            tableName: plano
+            columns:
+              - column:
+                  name: duracao_minima
+                  value: null
+
+  - changeSet:
+      id: 003-06-not-null-estoque-minimo-plano
+      author: curso-spring-2026
+      changes:
+        - addNotNullConstraint:
+            tableName: plano
+            columnName: duracao_minima
+            columnDataType: NUMERIC(18,3)
+      rollback:
+        - dropNotNullConstraint:
+            tableName: plano
+            columnName: duracao_minima
+            columnDataType: NUMERIC(18,3)
+
+  - changeSet:
+      id: 003-07-check-estoque-minimo-plano
+      author: curso-spring-2026
+      changes:
+        - sql:
+            sql: >
+              ALTER TABLE plano
+              ADD CONSTRAINT ck_plano_duracao_minima
+              CHECK (duracao_minima >= 0)
+      rollback:
+        - sql:
+            sql: >
+              ALTER TABLE plano
+              DROP CONSTRAINT ck_plano_duracao_minima
+
+  - changeSet:
+      id: 003-08-add-fornecedor-plano
+      author: curso-spring-2026
+      comment: Fornecedor é opcional para manter compatibilidade com planos existentes.
+      changes:
+        - addColumn:
+            tableName: plano
+            columns:
+              - column:
+                  name: fornecedor_id
+                  type: BIGINT
+      rollback:
+        - dropColumn:
+            tableName: plano
+            columnName: fornecedor_id
+
+  - changeSet:
+      id: 003-09-foreign-key-plano-fornecedor
+      author: curso-spring-2026
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: plano
+            baseColumnNames: fornecedor_id
+            referencedTableName: fornecedor
+            referencedColumnNames: id
+            constraintName: fk_plano_fornecedor
+            onDelete: RESTRICT
+      rollback:
+        - dropForeignKeyConstraint:
+            baseTableName: plano
+            constraintName: fk_plano_fornecedor
